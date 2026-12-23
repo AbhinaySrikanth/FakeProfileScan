@@ -1,5 +1,5 @@
 {
-  "model_version": "logistic_regression-2026-10-28",
+  "model_version": "logistic_regression-2026-12-23",
   "algorithm": "logistic_regression",
   "features": [
     "profile_picture",
@@ -27,8 +27,8 @@
       "1": 288
     },
     "test_rows_overlapping_train_removed": 0,
-    "train_sha256": "54adc145282c4bbd",
-    "source": "Kaggle-style Instagram fake/genuine profile dataset (provenance/licence unverified)"
+    "train_sha256": "e8a3147d8e014a54",
+    "source": "Instagram fake spammer genuine accounts by Bardiya Bakhshandeh, CC BY 3.0, https://www.kaggle.com/datasets/free4ever1/instagram-fake-spammer-genuine-accounts"
   },
   "cv_roc_auc": {
     "logistic_regression": 0.962890625,
@@ -39,6 +39,7 @@
     "roc_auc": 0.936111111111111,
     "pr_auc": 0.9399433186199048,
     "f1_at_0.5": 0.8739495798319328,
+    "mistakes_at_0.5": 15,
     "confusion_matrix[[tn,fp],[fn,tp]]": [
       [
         53,
@@ -49,6 +50,40 @@
         52
       ]
     ]
+  },
+  "test_by_model": {
+    "logistic_regression": {
+      "roc_auc": 0.936111111111111,
+      "pr_auc": 0.9399433186199048,
+      "f1_at_0.5": 0.8739495798319328,
+      "mistakes_at_0.5": 15,
+      "confusion_matrix[[tn,fp],[fn,tp]]": [
+        [
+          53,
+          7
+        ],
+        [
+          8,
+          52
+        ]
+      ]
+    },
+    "gradient_boosting": {
+      "roc_auc": 0.9855555555555555,
+      "pr_auc": 0.98593181835096,
+      "f1_at_0.5": 0.9152542372881356,
+      "mistakes_at_0.5": 10,
+      "confusion_matrix[[tn,fp],[fn,tp]]": [
+        [
+          56,
+          4
+        ],
+        [
+          6,
+          54
+        ]
+      ]
+    }
   },
   "limitations": "Small, single-source dataset; labels may be noisy and platform/time dependent. Not evidence of identity or intent."
 }

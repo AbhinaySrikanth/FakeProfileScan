@@ -1,4 +1,4 @@
-"""Fake Profile Scan API. Run: flask --app app run  |  prod: waitress-serve --port 5000 app:app"""
+"""Fake Profile Scan API. Run: flask --app app run  |  or: waitress-serve --port 5000 app:app"""
 import json, logging, time, uuid
 from collections import defaultdict, deque
 from pathlib import Path
