@@ -93,7 +93,8 @@ These results come from made up profiles run through the model in this repositor
 - There are no user accounts and no TLS. POST requests are limited to 30 a minute per address, counted in memory by
   each server process.
 - History is kept in the app's private storage and is not separately encrypted.
-- The app has been tried by hand on one phone (Android 16). There are no automated screen tests.
+- The app was tried by hand on one phone (Android 16) before its screens were redesigned. The current screens have
+  only been checked on an emulator. There are no automated screen tests.
 
 ## Credit
 

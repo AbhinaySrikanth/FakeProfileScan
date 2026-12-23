@@ -1,27 +1,42 @@
 package com.fakeprofilescan.app.ui
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.List
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -48,20 +63,34 @@ object Routes {
     fun result(id: String) = "result/$id"
 }
 
-private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
-    Assess(Routes.ASSESS, "Assess", Icons.Outlined.Home),
-    History(Routes.HISTORY, "History", Icons.AutoMirrored.Outlined.List),
-    Learn(Routes.LEARN, "Safety", Icons.Outlined.Info),
-    Settings(Routes.SETTINGS, "Settings", Icons.Outlined.Settings),
+private enum class Tab(val route: String, val label: String, val icon: ImageVector, val selectedIcon: ImageVector) {
+    Assess(Routes.ASSESS, "Assess", AppIcons.Assess, AppIcons.AssessSelected),
+    History(Routes.HISTORY, "History", AppIcons.History, AppIcons.HistorySelected),
+    Learn(Routes.LEARN, "Safety", AppIcons.Safety, AppIcons.SafetySelected),
+    Settings(Routes.SETTINGS, "Settings", AppIcons.Settings, AppIcons.SettingsSelected),
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch() =
+    Tab.entries.any { it.route == initialState.destination.route } &&
+        Tab.entries.any { it.route == targetState.destination.route }
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AppRoot(vm: AppViewModel) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
-    val route = entry?.destination?.route
+    // The entry is null for one frame after recreation; without the saved route the bar would flash over Form and Result.
+    var lastRoute by rememberSaveable { mutableStateOf(Routes.ASSESS) }
+    val route = entry?.destination?.route ?: lastRoute
+    SideEffect { lastRoute = route }
     val tab = Tab.entries.firstOrNull { it.route == route }
+    var lastTab by remember { mutableStateOf(Tab.Assess) }   // keeps the pill in place while the bar slides away
+    SideEffect { if (tab != null) lastTab = tab }
+
+    // A second Back tap during a transition would pop two screens.
+    val back: () -> Unit = {
+        if (nav.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) nav.popBackStack()
+    }
 
     // One-shot: a finished assessment replaces the form on the back stack.
     LaunchedEffect(Unit) {
@@ -71,57 +100,53 @@ fun AppRoot(vm: AppViewModel) {
     }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        when (route) {
-                            Routes.FORM -> "New assessment"
-                            Routes.RESULT -> "Assessment"
-                            Routes.ASSESS -> "Fake Profile Scan"
-                            else -> tab?.label ?: "Fake Profile Scan"
-                        }
-                    )
-                },
-                navigationIcon = {
-                    if (tab == null) IconButton(onClick = { nav.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = androidx.compose.material3.MaterialTheme.colorScheme.background,
-                ),
-            )
-        },
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            if (tab != null) NavigationBar {
-                Tab.entries.forEach { t ->
-                    NavigationBarItem(
-                        selected = t == tab,
-                        onClick = {
-                            nav.navigate(t.route) {
-                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = { Icon(t.icon, contentDescription = null) },
-                        label = { Text(t.label) },
-                    )
+            AnimatedVisibility(
+                visible = tab != null,
+                enter = expandVertically(tween(Motion.Standard, easing = Motion.EaseOut), expandFrom = Alignment.Top) +
+                    fadeIn(tween(Motion.Standard)),
+                exit = shrinkVertically(tween(Motion.Standard, easing = Motion.EaseOut), shrinkTowards = Alignment.Top) +
+                    fadeOut(tween(Motion.Quick)),
+            ) {
+                AppNavBar(tab ?: lastTab) { t ->
+                    nav.navigate(t.route) {
+                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
                 }
             }
         },
     ) { pad ->
-        NavHost(nav, startDestination = Routes.ASSESS, modifier = Modifier.padding(pad)) {
+        NavHost(
+            nav, startDestination = Routes.ASSESS,
+            modifier = Modifier.padding(pad).consumeWindowInsets(pad)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+            enterTransition = {
+                when {
+                    isTabSwitch() -> fadeThroughIn()
+                    initialState.destination.route == Routes.FORM && targetState.destination.route == Routes.RESULT -> arriveIn()
+                    else -> pushIn()
+                }
+            },
+            exitTransition = { fadeThroughOut() },
+            popEnterTransition = { if (isTabSwitch()) fadeThroughIn() else popIn() },
+            popExitTransition = { fadeThroughOut() },
+        ) {
             composable(Routes.ASSESS) {
-                HomeScreen(vm, onStart = { vm.newAssessment(); nav.navigate(Routes.FORM) { launchSingleTop = true } },
+                HomeScreen(vm,
+                    // Always an empty form: a previous profile's ticks must not be scored against the next one.
+                    onStart = { vm.newAssessment(); nav.navigate(Routes.FORM) { launchSingleTop = true } },
                     onOpen = { nav.navigate(Routes.result(it)) { launchSingleTop = true } })
             }
-            composable(Routes.FORM) { FormScreen(vm) }
+            composable(Routes.FORM) { FormScreen(vm, onBack = back) }
             composable(Routes.RESULT, listOf(navArgument("id") { type = NavType.StringType })) {
                 ResultScreen(vm, it.arguments?.getString("id").orEmpty(),
                     onNew = { vm.newAssessment(); nav.navigate(Routes.FORM) { popUpTo(Routes.ASSESS); launchSingleTop = true } },
-                    onGone = { nav.popBackStack() })
+                    onGone = { nav.popBackStack() },
+                    onBack = back)
             }
             composable(Routes.HISTORY) {
                 HistoryScreen(vm, onOpen = { nav.navigate(Routes.result(it)) { launchSingleTop = true } })
@@ -133,4 +158,18 @@ fun AppRoot(vm: AppViewModel) {
 }
 
 @Composable
-internal fun <T> kotlinx.coroutines.flow.StateFlow<T>.state(): T = collectAsStateWithLifecycle().value
+private fun AppNavBar(selected: Tab, onSelect: (Tab) -> Unit) {
+    Column {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+            Tab.entries.forEach { t ->
+                NavigationBarItem(
+                    selected = t == selected,
+                    onClick = { onSelect(t) },
+                    icon = { Icon(if (t == selected) t.selectedIcon else t.icon, contentDescription = null) },
+                    label = { CappedFontScale { Text(t.label, maxLines = 1) } },
+                )
+            }
+        }
+    }
+}
