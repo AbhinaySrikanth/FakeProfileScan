@@ -123,7 +123,7 @@ fun SettingsScreen(vm: AppViewModel) {
                     FilterChip(s.retentionDays == d, { vm.updateSettings(s.copy(retentionDays = d)) }, label = { Text(l) })
                 }
             }
-            Text("The bio text and other profile details you type are sent to the server only to compute the score and are not stored by it.", style = MaterialTheme.typography.bodyMedium)
+            Text("Form details are sent to the server only to compute the score and are not stored by it. For the bio, only its length is sent, never the text.", style = MaterialTheme.typography.bodyMedium)
             OutlinedButton({
                 ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_TEXT, vm.exportJson()), null))
             }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Export history") }
@@ -132,8 +132,9 @@ fun SettingsScreen(vm: AppViewModel) {
 
         Section("About") {
             Text("Fake Profile Scan ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyLarge)
-            Text("Fake Profile Scan gives risk estimates from visible profile signals. It does not identify people, prove intent, access any social platform, or report accounts. " +
+            Text("You type in what you see on a profile. Fake Profile Scan does not read Instagram, prove that an account is fake or report anyone. " +
                 "Not affiliated with Instagram or Meta.", style = MaterialTheme.typography.bodyMedium)
+            Text("College team project, 2024. Code by Abhinay Srikanth K.", style = MaterialTheme.typography.bodyMedium)
         }
     }
 

@@ -52,7 +52,7 @@ fun HomeScreen(vm: AppViewModel, onStart: () -> Unit, onOpen: (String) -> Unit) 
 
         SurfaceCard {
             Text("What this is, and is not", style = MaterialTheme.typography.titleMedium)
-            Text("An estimate from visible signals such as follower ratios and username patterns.", style = MaterialTheme.typography.bodyMedium)
+            Text("An estimate from visible signals such as follower counts and username patterns.", style = MaterialTheme.typography.bodyMedium)
             Text("Not proof that an account is fake, and not a judgement about the person behind it.", style = MaterialTheme.typography.bodyMedium)
             Text("It never contacts the platform and never reports anyone on your behalf.", style = MaterialTheme.typography.bodyMedium)
         }

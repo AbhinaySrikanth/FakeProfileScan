@@ -135,9 +135,9 @@ fun ResultScreen(vm: AppViewModel, id: String, onNew: () -> Unit, onGone: () -> 
 }
 
 private fun summary(b: Band) = when (b) {
-    Band.LOW -> "Few of the signals we check stood out for this profile."
+    Band.LOW -> "Few of the signals we check stood out. A well made scam profile can still score low."
     Band.REVIEW -> "Some signals are commonly seen on low-authenticity accounts. A closer manual look is sensible."
-    Band.ELEVATED -> "Several signals commonly associated with spam or impersonation are present."
+    Band.ELEVATED -> "Several signals commonly associated with spam or impersonation are present. A real new account can look like this."
 }
 
 private fun summaryActions(b: Band) = when (b) {
